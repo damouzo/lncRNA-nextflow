@@ -3,7 +3,10 @@
 nextflow.enable.dsl = 2
 
 include { validateInput }           from './workflows/validate_input'
-include { DISCOVERY }               from './workflows/discovery'
+// Annotation source: real Discovery, or a reuse of a frozen run when
+// params.frozen_dir is set. Aliased as DISCOVERY to keep the workflow below
+// source-agnostic.
+include { ANNOTATION_SOURCE as DISCOVERY } from './workflows/annotation_source'
 include { QUANTIFICATION }          from './workflows/quantification'
 include { BUILD_DECOY_INDEX }       from './modules/local/build_decoy_index'
 include { SALMON_QUANTIFY }         from './modules/local/salmon_quantify'
@@ -27,12 +30,15 @@ workflow {
     )
 
     // ── Phase A — Discovery (all samples, condition-blind) ─────────────────
+    // Skipped when params.frozen_dir is set: the frozen annotation is reused and
+    // only Phase B + reporting run.
     ch_samples = validateInput.out.ch_samplesheet
     DISCOVERY(
         ch_samples,
         params.genome,
         params.gtf,
-        params.outdir
+        params.outdir,
+        params.frozen_dir
     )
 
     // ── A2b: Strandedness guard — fail before Salmon if the empirical

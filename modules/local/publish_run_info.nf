@@ -74,6 +74,20 @@ process PUBLISH_RUN_INFO {
         'session_id':                 workflow.sessionId,
         'cpat_model':                 cpat_model,
     ].collect { k, v -> "--manifest-entry \"${k}=${v}\"" }.join(' ')
+    // Provenance: make explicit whether the annotation came from a real
+    // Discovery run or from a reused frozen run (params.frozen_dir).
+    def prov = ['annotation_source': params.frozen_dir ? 'frozen' : 'discovery']
+    if (params.frozen_dir) {
+        prov['frozen_dir'] = params.frozen_dir
+        def mf = new File("${params.frozen_dir}/raw/annotation_freeze/frozen_manifest.json")
+        if (mf.exists()) {
+            def m = new groovy.json.JsonSlurper().parse(mf)
+            if (m?.sha256?.frozen_gtf)         prov['frozen_gtf_sha256']          = m.sha256.frozen_gtf
+            if (m?.sha256?.quant_universe_gtf) prov['frozen_quant_universe_sha256'] = m.sha256.quant_universe_gtf
+        }
+        prov['versions_note'] = 'tool versions are from this run; the annotation is from the frozen run'
+    }
+    def prov_args = prov.collect { k, v -> "--manifest-entry \"${k}=${v}\"" }.join(' ')
     def uni_args = universes.collect { "--universe \"${it}\"" }.join(' ')
     def off_args = length_offsets.collect { "--length-offset \"${it}\"" }.join(' ')
     """
@@ -101,6 +115,7 @@ process PUBLISH_RUN_INFO {
         --lfc "${params.lfc_threshold}" \\
         ${extra_params} \\
         ${manifest_entries} \\
+        ${prov_args} \\
         ${cat_args}
 
     build_funnel.py \\
