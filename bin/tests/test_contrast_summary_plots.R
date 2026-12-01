@@ -49,20 +49,26 @@ for (sub in c("combined", "annotated", "novel")) {
         sprintf("plots/%s/sig_counts_by_contrast.png written", sub))
   check(file.exists(file.path(o, "plots", sub, "sig_counts_by_contrast.pdf")),
         sprintf("plots/%s/sig_counts_by_contrast.pdf written", sub))
-  check(file.exists(file.path(o, "tables", sprintf("membership_%s.tsv", sub))),
-        sprintf("tables/membership_%s.tsv written", sub))
+  check(file.exists(file.path(o, "tables", sprintf("contrast_counts_%s.tsv", sub))),
+        sprintf("tables/contrast_counts_%s.tsv written", sub))
   # 6 contrasts > VENN_MAX_SETS: the Venn is a text placeholder (no ggvenn needed).
   check(file.exists(file.path(o, "plots", sub, "venn_lncrna.png")),
         sprintf("plots/%s/venn_lncrna.png written (placeholder)", sub))
+  # UpSet is written whenever ComplexUpset is installed (the reporting container
+  # ships it); the guard keeps the test runnable on a bare R.
+  if (requireNamespace("ComplexUpset", quietly = TRUE)) {
+    check(file.exists(file.path(o, "plots", sub, "upset_lncrna.png")),
+          sprintf("plots/%s/upset_lncrna.png written", sub))
+  }
 }
 check(file.exists(file.path(o, "tables", "lncrna_across_contrasts.tsv")),
       "tables/lncrna_across_contrasts.tsv written")
 
-if (file.exists(file.path(o, "tables", "membership_novel.tsv"))) {
-  m <- read_tsv(file.path(o, "tables", "membership_novel.tsv"), show_col_types = FALSE)
+if (file.exists(file.path(o, "tables", "contrast_counts_novel.tsv"))) {
+  m <- read_tsv(file.path(o, "tables", "contrast_counts_novel.tsv"), show_col_types = FALSE)
   check(all(c("gene_id", "origin", "n_contrasts_significant") %in% colnames(m)),
-        "membership table carries gene_id/origin/n_contrasts_significant")
-  check(all(m$origin == "novel"), "novel membership only contains novel lncRNAs")
+        "contrast-counts table carries gene_id/origin/n_contrasts_significant")
+  check(all(m$origin == "novel"), "novel contrast-counts only contains novel lncRNAs")
 }
 
 cat("\n")

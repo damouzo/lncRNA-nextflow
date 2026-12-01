@@ -4,8 +4,8 @@
 # Writes everything under <outdir>/plots/<subset>/ and <outdir>/tables/:
 #   plots/<subset>/sig_counts_by_contrast.{png,pdf}   significant up/down per contrast
 #   plots/<subset>/venn_lncrna.{png,pdf}              Venn of significant lncRNAs (<= 4 contrasts)
-#   plots/<subset>/upset_lncrna.{png,pdf}             membership overlap (any contrast count)
-#   tables/membership_<subset>.tsv                    gene x contrast 0/1 membership
+#   plots/<subset>/upset_lncrna.{png,pdf}             set overlap (any number of contrasts)
+#   tables/contrast_counts_<subset>.tsv               gene x contrast 0/1 membership + count
 #   tables/lncrna_across_contrasts.tsv                wide copy + significant_contrasts column
 #
 # Non-blocking: every panel is guarded so a missing package or an empty input
@@ -87,8 +87,8 @@ lfc_of <- function(cid) {
   suppressWarnings(as.numeric(ac[[col]]))
 }
 
-# ---- per-subset: significant counts, membership table, Venn, UpSet ----
-empty_membership <- function(ct_ids) {
+# ---- per-subset: significant counts, contrast-counts table, Venn, UpSet ----
+empty_contrast_counts <- function(ct_ids) {
   tab <- data.frame(gene_id = character(), gene_id_stable = character(),
                     gene_name = character(), origin = character(),
                     stringsAsFactors = FALSE)
@@ -100,10 +100,10 @@ empty_membership <- function(ct_ids) {
 for (sub in names(SUBSETS)) {
   in_sub <- !is.na(origin) & origin %in% SUBSETS[[sub]]
   if (!any(in_sub)) {
-    cat(sprintf("subset %s: no lncRNAs; writing empty membership, skipping plots\n", sub))
-    tryCatch(write_tsv(empty_membership(ct_ids),
-                       file.path(tables_dir, sprintf("membership_%s.tsv", sub))),
-             error = function(e) cat(sprintf("membership_%s.tsv skipped: %s\n", sub, conditionMessage(e))))
+    cat(sprintf("subset %s: no lncRNAs; writing empty contrast counts, skipping plots\n", sub))
+    tryCatch(write_tsv(empty_contrast_counts(ct_ids),
+                       file.path(tables_dir, sprintf("contrast_counts_%s.tsv", sub))),
+             error = function(e) cat(sprintf("contrast_counts_%s.tsv skipped: %s\n", sub, conditionMessage(e))))
     next
   }
 
@@ -115,7 +115,7 @@ for (sub in names(SUBSETS)) {
   }
   member_mat <- as.matrix(memb[, ct_ids, drop = FALSE])
 
-  # --- membership table (query-friendly: one row per gene, 0/1 per contrast) ---
+  # --- contrast-counts table (query-friendly: one row per gene, 0/1 per contrast) ---
   tryCatch({
     tab <- data.frame(
       gene_id = ac$gene_id[in_sub],
@@ -125,8 +125,8 @@ for (sub in names(SUBSETS)) {
       stringsAsFactors = FALSE)
     for (cid in ct_ids) tab[[cid]] <- memb[[cid]]
     tab$n_contrasts_significant <- rowSums(member_mat)
-    write_tsv(tab, file.path(tables_dir, sprintf("membership_%s.tsv", sub)))
-  }, error = function(e) cat(sprintf("membership_%s.tsv skipped: %s\n", sub, conditionMessage(e))))
+    write_tsv(tab, file.path(tables_dir, sprintf("contrast_counts_%s.tsv", sub)))
+  }, error = function(e) cat(sprintf("contrast_counts_%s.tsv skipped: %s\n", sub, conditionMessage(e))))
 
   # --- significant counts (up/down) per contrast ---
   tryCatch({
@@ -182,14 +182,20 @@ for (sub in names(SUBSETS)) {
   tryCatch({
     bin <- as.data.frame(lapply(ct_ids, function(cid) memb[[cid]] == 1L))
     colnames(bin) <- ct_ids
-    bin <- bin[, colSums(bin) > 0, drop = FALSE]
+    # Drop lncRNAs significant in no contrast: ComplexUpset would plot that empty
+    # intersection as one dominant bar (tens of thousands) and flatten the rest.
+    keep <- rowSums(bin) > 0
+    bin  <- bin[keep, , drop = FALSE]
+    bin  <- bin[, colSums(bin) > 0, drop = FALSE]  # contrasts with no signal
     if (!have("ComplexUpset")) {
       cat("ComplexUpset not available; upset_lncrna skipped\n")
     } else if (ncol(bin) >= 2) {
-      bin$gene_id <- memb$gene_id  # extra column, ignored by intersect
-      p <- ComplexUpset::upset(bin, intersect = colnames(bin)[colnames(bin) != "gene_id"],
+      n_comb <- nrow(unique(bin))  # observed intersections; drives the panel width
+      bin$gene_id <- memb$gene_id[keep]  # extra column, ignored by intersect
+      p <- ComplexUpset::upset(bin, intersect = setdiff(colnames(bin), "gene_id"),
                                sort_sets = FALSE)
-      save_panel(sub, "upset_lncrna", p, 12, 7)
+      # Widen with the number of intersections so the size labels stay legible.
+      save_panel(sub, "upset_lncrna", p, max(10, 3 + 0.35 * n_comb), 7)
     } else {
       save_panel(sub, "upset_lncrna",
                  text_panel("Fewer than two contrasts have significant lncRNAs."), 8, 6)

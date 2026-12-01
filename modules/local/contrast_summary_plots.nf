@@ -1,7 +1,7 @@
 // Cross-contrast comparison figures + tables, split by lncRNA subset
 // (combined = annotated + novel / annotated / novel). Panels: significant counts
 // per contrast (up/down), Venn (<= 4 contrasts) and UpSet of the significant
-// lncRNAs, plus per-subset membership tables. Non-blocking: a missing plotting
+// lncRNAs, plus per-subset contrast-count tables. Non-blocking: a missing plotting
 // package or an empty input only skips panels, never fails the run.
 process CONTRAST_SUMMARY_PLOTS {
 

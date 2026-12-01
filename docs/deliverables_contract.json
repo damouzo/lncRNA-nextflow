@@ -703,7 +703,7 @@
       "description": "Wide lncRNA x contrast table (one .log2FoldChange/.padj block per contrast) plus the list of contrasts where each lncRNA is significant."
     },
     {
-      "path": "contrasts/contrast_comparison/tables/membership_combined.tsv",
+      "path": "contrasts/contrast_comparison/tables/contrast_counts_combined.tsv",
       "kind": "table",
       "optional": true,
       "min_rows": 0,
@@ -712,10 +712,10 @@
         {"name": "origin", "type": "string"},
         {"name": "n_contrasts_significant", "type": "int"}
       ],
-      "description": "Combined (annotated + novel) significant-lncRNA membership: one 0/1 column per contrast, plus the count. Feeds the Venn/UpSet panels."
+      "description": "Combined (annotated + novel) significant-lncRNA contrast counts: one 0/1 column per contrast, plus n_contrasts_significant. Feeds the Venn/UpSet panels."
     },
     {
-      "path": "contrasts/contrast_comparison/tables/membership_annotated.tsv",
+      "path": "contrasts/contrast_comparison/tables/contrast_counts_annotated.tsv",
       "kind": "table",
       "optional": true,
       "min_rows": 0,
@@ -724,10 +724,10 @@
         {"name": "origin", "type": "string"},
         {"name": "n_contrasts_significant", "type": "int"}
       ],
-      "description": "Annotated-lncRNA significant membership (0/1 per contrast)."
+      "description": "Annotated-lncRNA significant contrast counts (0/1 per contrast)."
     },
     {
-      "path": "contrasts/contrast_comparison/tables/membership_novel.tsv",
+      "path": "contrasts/contrast_comparison/tables/contrast_counts_novel.tsv",
       "kind": "table",
       "optional": true,
       "min_rows": 0,
@@ -736,7 +736,7 @@
         {"name": "origin", "type": "string"},
         {"name": "n_contrasts_significant", "type": "int"}
       ],
-      "description": "Novel-lncRNA significant membership (0/1 per contrast)."
+      "description": "Novel-lncRNA significant contrast counts (0/1 per contrast)."
     },
     {
       "path": "groups/<group>/counts.tsv",
