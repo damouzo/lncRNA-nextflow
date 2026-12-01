@@ -1,8 +1,8 @@
 // Cross-contrast comparison figures + tables, split by lncRNA subset
 // (combined = annotated + novel / annotated / novel). Panels: significant counts
 // per contrast (up/down), Venn (<= 4 contrasts) and UpSet of the significant
-// lncRNAs, plus per-subset contrast-count tables. Non-blocking: a missing plotting
-// package or an empty input only skips panels, never fails the run.
+// lncRNAs (any, up and down) plus per-subset contrast-count tables. Non-blocking:
+// a missing plotting package or an empty input only skips panels, never the run.
 process CONTRAST_SUMMARY_PLOTS {
 
     label 'process_single'
@@ -23,7 +23,9 @@ process CONTRAST_SUMMARY_PLOTS {
     # errorStrategy 'ignore' (which would otherwise let a partial work dir through).
     Rscript contrast_summary_plots.R \\
         --across "${across}" \\
-        --outdir . || true
+        --outdir . \\
+        --fdr ${params.fdr_threshold} \\
+        --lfc ${params.lfc_threshold} || true
 
     emit_versions.sh "${task.process}" "${task.container}" R R --version
     """

@@ -19,7 +19,8 @@ check <- function(cond, msg) {
 d <- tempfile("ccp_"); dir.create(d)
 
 # 6 contrasts (> VENN_MAX_SETS) so the Venn path takes the text-placeholder branch
-# without needing ggvenn; upsets are guarded so their absence is not an error.
+# without needing ggvenn; UpSets (any/up/down) are guarded so a missing ComplexUpset
+# only skips them, never the whole run.
 cts <- sprintf("grp__c%d", 1:6)
 ac <- data.frame(
   gene_id = sprintf("G%02d", 1:8),
@@ -54,11 +55,13 @@ for (sub in c("combined", "annotated", "novel")) {
   # 6 contrasts > VENN_MAX_SETS: the Venn is a text placeholder (no ggvenn needed).
   check(file.exists(file.path(o, "plots", sub, "venn_lncrna.png")),
         sprintf("plots/%s/venn_lncrna.png written (placeholder)", sub))
-  # UpSet is written whenever ComplexUpset is installed (the reporting container
-  # ships it); the guard keeps the test runnable on a bare R.
+  # UpSet panels (any / up / down) are written whenever ComplexUpset is installed
+  # (the reporting container ships it); the guard keeps the test runnable on a bare R.
   if (requireNamespace("ComplexUpset", quietly = TRUE)) {
-    check(file.exists(file.path(o, "plots", sub, "upset_lncrna.png")),
-          sprintf("plots/%s/upset_lncrna.png written", sub))
+    for (nm in c("upset_lncrna", "upset_lncrna_up", "upset_lncrna_down")) {
+      check(file.exists(file.path(o, "plots", sub, paste0(nm, ".png"))),
+            sprintf("plots/%s/%s.png written", sub, nm))
+    }
   }
 }
 check(file.exists(file.path(o, "tables", "lncrna_across_contrasts.tsv")),

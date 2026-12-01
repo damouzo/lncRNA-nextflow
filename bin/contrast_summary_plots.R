@@ -4,7 +4,9 @@
 # Writes everything under <outdir>/plots/<subset>/ and <outdir>/tables/:
 #   plots/<subset>/sig_counts_by_contrast.{png,pdf}   significant up/down per contrast
 #   plots/<subset>/venn_lncrna.{png,pdf}              Venn of significant lncRNAs (<= 4 contrasts)
-#   plots/<subset>/upset_lncrna.{png,pdf}             set overlap (any number of contrasts)
+#   plots/<subset>/upset_lncrna.{png,pdf}             set overlap, any significant (padj only)
+#   plots/<subset>/upset_lncrna_up.{png,pdf}          set overlap, up (padj + |log2FC| cutoff)
+#   plots/<subset>/upset_lncrna_down.{png,pdf}        set overlap, down (padj + |log2FC| cutoff)
 #   tables/contrast_counts_<subset>.tsv               gene x contrast 0/1 membership + count
 #   tables/lncrna_across_contrasts.tsv                wide copy + significant_contrasts column
 #
@@ -29,6 +31,9 @@ getarg <- function(flag, default = NULL) {
 across_path <- getarg("--across")
 outdir      <- getarg("--outdir", ".")
 fdr         <- as.numeric(getarg("--fdr", "0.05"))
+# LFC cutoff for the directional ("up"/"down") panels; mirrors the pipeline's
+# significant_padj_lfc1 flag (shrunken log2FC). 0 reproduces a sign-only split.
+lfc_cut     <- as.numeric(getarg("--lfc", "1"))
 plots_dir   <- file.path(outdir, "plots")
 tables_dir  <- file.path(outdir, "tables")
 dir.create(plots_dir, recursive = TRUE, showWarnings = FALSE)
@@ -59,6 +64,38 @@ text_panel <- function(msg) {
   ggplot() +
     annotate("text", x = 0, y = 0, label = msg, size = 4.5, hjust = 0.5, vjust = 0.5) +
     theme_void()
+}
+
+# UpSet panel for a genes x contrasts logical membership matrix. `title` and the
+# `criterion` subtitle (the exact significance rule) are drawn above the whole
+# composition so each panel is self-describing. A missing ComplexUpset or a single
+# usable set writes a text placeholder instead of failing.
+make_upset_panel <- function(subset, name, bin, gene_ids, title, criterion) {
+  keep <- rowSums(bin) > 0
+  bin  <- bin[keep, , drop = FALSE]
+  bin  <- bin[, colSums(bin) > 0, drop = FALSE]  # contrasts with no signal
+  if (!have("ComplexUpset")) {
+    cat(sprintf("ComplexUpset not available; %s skipped\n", name))
+    return(invisible(NULL))
+  }
+  if (ncol(bin) < 2) {
+    save_panel(subset, name,
+               text_panel("Fewer than two contrasts have significant lncRNAs."), 8, 6)
+    return(invisible(NULL))
+  }
+  n_comb <- nrow(unique(bin))  # observed intersections; drives the panel width
+  dat <- bin
+  dat$gene_id <- gene_ids[keep]  # extra column, ignored by intersect
+  p <- ComplexUpset::upset(dat, intersect = setdiff(colnames(dat), "gene_id"),
+                           sort_sets = FALSE) +
+    patchwork::plot_annotation(
+      title = title,
+      subtitle = criterion,
+      theme = ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, size = 11),
+                             plot.subtitle = ggplot2::element_text(hjust = 0.5, size = 8))
+    )
+  # Widen with the number of intersections so the size labels stay legible.
+  save_panel(subset, name, p, max(10, 3 + 0.35 * n_comb), 7)
 }
 
 ac <- tryCatch(read_tsv(across_path, show_col_types = FALSE), error = function(e) NULL)
@@ -178,29 +215,33 @@ for (sub in names(SUBSETS)) {
     }
   }, error = function(e) cat(sprintf("%s venn skipped: %s\n", sub, conditionMessage(e))))
 
-  # --- UpSet (scales to any number of contrasts) ---
-  tryCatch({
-    bin <- as.data.frame(lapply(ct_ids, function(cid) memb[[cid]] == 1L))
-    colnames(bin) <- ct_ids
-    # Drop lncRNAs significant in no contrast: ComplexUpset would plot that empty
-    # intersection as one dominant bar (tens of thousands) and flatten the rest.
-    keep <- rowSums(bin) > 0
-    bin  <- bin[keep, , drop = FALSE]
-    bin  <- bin[, colSums(bin) > 0, drop = FALSE]  # contrasts with no signal
-    if (!have("ComplexUpset")) {
-      cat("ComplexUpset not available; upset_lncrna skipped\n")
-    } else if (ncol(bin) >= 2) {
-      n_comb <- nrow(unique(bin))  # observed intersections; drives the panel width
-      bin$gene_id <- memb$gene_id[keep]  # extra column, ignored by intersect
-      p <- ComplexUpset::upset(bin, intersect = setdiff(colnames(bin), "gene_id"),
-                               sort_sets = FALSE)
-      # Widen with the number of intersections so the size labels stay legible.
-      save_panel(sub, "upset_lncrna", p, max(10, 3 + 0.35 * n_comb), 7)
-    } else {
-      save_panel(sub, "upset_lncrna",
-                 text_panel("Fewer than two contrasts have significant lncRNAs."), 8, 6)
-    }
-  }, error = function(e) cat(sprintf("%s upset skipped: %s\n", sub, conditionMessage(e))))
+  # --- UpSet panels: any significant (padj only), up and down (padj + LFC cutoff) ---
+  # The directional panels use the shrunken log2FC and the same cutoff as the
+  # pipeline's significant_padj_lfc1 flag: up when log2FC >= +lfc, down when <= -lfc.
+  sig_flag  <- function(cid) memb[[cid]] == 1L
+  up_flag   <- function(cid) { f <- lfc[[cid]]; sig_flag(cid) & !is.na(f) & f >=  lfc_cut }
+  down_flag <- function(cid) { f <- lfc[[cid]]; sig_flag(cid) & !is.na(f) & f <= -lfc_cut }
+  upset_specs <- list(
+    list(name = "upset_lncrna",
+         title = sprintf("Overlap of significant lncRNAs - %s", sub),
+         criterion = sprintf("significant: padj < %g", fdr),
+         flag = sig_flag),
+    list(name = "upset_lncrna_up",
+         title = sprintf("Overlap of up-regulated lncRNAs - %s", sub),
+         criterion = sprintf("up: padj < %g & log2FC >= %g", fdr, lfc_cut),
+         flag = up_flag),
+    list(name = "upset_lncrna_down",
+         title = sprintf("Overlap of down-regulated lncRNAs - %s", sub),
+         criterion = sprintf("down: padj < %g & log2FC <= -%g", fdr, lfc_cut),
+         flag = down_flag)
+  )
+  for (spec in upset_specs) {
+    tryCatch({
+      bin <- as.data.frame(lapply(ct_ids, function(cid) spec$flag(cid)))
+      colnames(bin) <- ct_ids
+      make_upset_panel(sub, spec$name, bin, memb$gene_id, spec$title, spec$criterion)
+    }, error = function(e) cat(sprintf("%s %s skipped: %s\n", sub, spec$name, conditionMessage(e))))
+  }
 }
 
 # ---- updated wide table copy (consultation-friendly) ----

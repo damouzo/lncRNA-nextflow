@@ -1,6 +1,6 @@
 {
   "contract": "lncrna-deliverables",
-  "version": "1.8",
+  "version": "1.9",
   "description": "Machine-readable contract for the published deliverables (see 'Mapa de publicación' in .kilo/plans/lncrna_plan_v3.md). Validated by bin/validate_deliverables.py (stdlib only). `kind: table` entries list required columns (extras allowed) and a lower bound on rows; `file`/`gtf`/`fasta` entries only require the file to exist. Placeholders (`<id>`, `<group>`) are matched by glob, so one entry covers every contrast/group. 'significant' is always `significant_padj` (padj < FDR); the |log2FC| >= LFC cutoff lives only in `significant_padj_lfc1` and is named explicitly where used.",
   "files": [
     {
@@ -663,6 +663,30 @@
       "description": "Same combined UpSet as PDF"
     },
     {
+      "path": "contrasts/contrast_comparison/plots/combined/upset_lncrna_up.png",
+      "kind": "file",
+      "optional": true,
+      "description": "UpSet of up-regulated lncRNAs across contrasts, combined (padj < FDR & log2FC >= LFC)"
+    },
+    {
+      "path": "contrasts/contrast_comparison/plots/combined/upset_lncrna_up.pdf",
+      "kind": "file",
+      "optional": true,
+      "description": "Same combined up-regulated UpSet as PDF"
+    },
+    {
+      "path": "contrasts/contrast_comparison/plots/combined/upset_lncrna_down.png",
+      "kind": "file",
+      "optional": true,
+      "description": "UpSet of down-regulated lncRNAs across contrasts, combined (padj < FDR & log2FC <= -LFC)"
+    },
+    {
+      "path": "contrasts/contrast_comparison/plots/combined/upset_lncrna_down.pdf",
+      "kind": "file",
+      "optional": true,
+      "description": "Same combined down-regulated UpSet as PDF"
+    },
+    {
       "path": "contrasts/contrast_comparison/plots/annotated/upset_lncrna.png",
       "kind": "file",
       "optional": true,
@@ -675,6 +699,30 @@
       "description": "Same annotated UpSet as PDF"
     },
     {
+      "path": "contrasts/contrast_comparison/plots/annotated/upset_lncrna_up.png",
+      "kind": "file",
+      "optional": true,
+      "description": "UpSet of up-regulated lncRNAs across contrasts, annotated (padj < FDR & log2FC >= LFC)"
+    },
+    {
+      "path": "contrasts/contrast_comparison/plots/annotated/upset_lncrna_up.pdf",
+      "kind": "file",
+      "optional": true,
+      "description": "Same annotated up-regulated UpSet as PDF"
+    },
+    {
+      "path": "contrasts/contrast_comparison/plots/annotated/upset_lncrna_down.png",
+      "kind": "file",
+      "optional": true,
+      "description": "UpSet of down-regulated lncRNAs across contrasts, annotated (padj < FDR & log2FC <= -LFC)"
+    },
+    {
+      "path": "contrasts/contrast_comparison/plots/annotated/upset_lncrna_down.pdf",
+      "kind": "file",
+      "optional": true,
+      "description": "Same annotated down-regulated UpSet as PDF"
+    },
+    {
       "path": "contrasts/contrast_comparison/plots/novel/upset_lncrna.png",
       "kind": "file",
       "optional": true,
@@ -685,6 +733,30 @@
       "kind": "file",
       "optional": true,
       "description": "Same novel UpSet as PDF"
+    },
+    {
+      "path": "contrasts/contrast_comparison/plots/novel/upset_lncrna_up.png",
+      "kind": "file",
+      "optional": true,
+      "description": "UpSet of up-regulated lncRNAs across contrasts, novel (padj < FDR & log2FC >= LFC)"
+    },
+    {
+      "path": "contrasts/contrast_comparison/plots/novel/upset_lncrna_up.pdf",
+      "kind": "file",
+      "optional": true,
+      "description": "Same novel up-regulated UpSet as PDF"
+    },
+    {
+      "path": "contrasts/contrast_comparison/plots/novel/upset_lncrna_down.png",
+      "kind": "file",
+      "optional": true,
+      "description": "UpSet of down-regulated lncRNAs across contrasts, novel (padj < FDR & log2FC <= -LFC)"
+    },
+    {
+      "path": "contrasts/contrast_comparison/plots/novel/upset_lncrna_down.pdf",
+      "kind": "file",
+      "optional": true,
+      "description": "Same novel down-regulated UpSet as PDF"
     },
     {
       "path": "contrasts/contrast_comparison/tables/lncrna_across_contrasts.tsv",
